@@ -1,0 +1,80 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Organization {
+  id        String   @id @default(uuid())
+  name      String
+  users     User[]
+  customers Customer[]
+  notes     Note[]
+  createdAt DateTime @default(now())
+}
+
+model User {
+  id              String   @id @default(uuid())
+  name            String
+  email           String   @unique
+  role            Role
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  assignedCustomers Customer[] @relation("AssignedCustomers")
+  notes             Note[]     @relation("UserNotes")
+  createdAt DateTime @default(now())
+}
+
+model Customer {
+  id              String   @id @default(uuid())
+  name            String
+  email           String
+  phone           String
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  assignedToId    String?
+  assignedTo      User? @relation("AssignedCustomers", fields: [assignedToId], references: [id])
+  notes           Note[]
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  deletedAt       DateTime?
+  @@index([organizationId])
+  @@index([assignedToId])
+}
+
+model Note {
+  id              String   @id @default(uuid())
+  content         String
+  customerId      String
+  customer        Customer @relation(fields: [customerId], references: [id])
+  organizationId  String
+  organization    Organization @relation(fields: [organizationId], references: [id])
+  createdById     String
+  createdBy       User @relation("UserNotes", fields: [createdById], references: [id])
+  createdAt       DateTime @default(now())
+}
+
+model ActivityLog {
+  id           String   @id @default(uuid())
+  entityType   String   
+  entityId     String
+  action       String   
+  performedBy  String 
+  organizationId String
+  timestamp    DateTime @default(now())
+  @@index([organizationId])
+  @@index([entityId])
+}
+
+enum Role {
+  admin
+  member
+}
