@@ -14,7 +14,7 @@ datasource db {
 
 model Organization {
   id        String   @id @default(uuid())
-  name      String
+  name      String   @unique
   users     User[]
   customers Customer[]
   notes     Note[]
@@ -25,12 +25,14 @@ model User {
   id              String   @id @default(uuid())
   name            String
   email           String   @unique
+  passwordHash    String
   role            Role
   organizationId  String
   organization    Organization @relation(fields: [organizationId], references: [id])
   assignedCustomers Customer[] @relation("AssignedCustomers")
   notes             Note[]     @relation("UserNotes")
   createdAt DateTime @default(now())
+  @@unique([organizationId, name])
 }
 
 model Customer {
@@ -38,8 +40,8 @@ model Customer {
   name            String
   email           String
   phone           String
-  organizationId  String
-  organization    Organization @relation(fields: [organizationId], references: [id])
+  organizationId  String?
+  organization    Organization? @relation(fields: [organizationId], references: [id])
   assignedToId    String?
   assignedTo      User? @relation("AssignedCustomers", fields: [assignedToId], references: [id])
   notes           Note[]
@@ -48,6 +50,9 @@ model Customer {
   deletedAt       DateTime?
   @@index([organizationId])
   @@index([assignedToId])
+  @@index([organizationId, deletedAt])
+  @@index([organizationId, name])
+  @@index([organizationId, email])
 }
 
 model Note {
@@ -60,6 +65,7 @@ model Note {
   createdById     String
   createdBy       User @relation("UserNotes", fields: [createdById], references: [id])
   createdAt       DateTime @default(now())
+  @@index([organizationId, customerId, createdAt])
 }
 
 model ActivityLog {
@@ -72,6 +78,7 @@ model ActivityLog {
   timestamp    DateTime @default(now())
   @@index([organizationId])
   @@index([entityId])
+  @@index([organizationId, timestamp])
 }
 
 enum Role {

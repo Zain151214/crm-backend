@@ -1,6 +1,7 @@
 import 'dotenv/config';
-import { PrismaPg } from '@prisma/adapter-pg';
 import { Pool } from 'pg';
+import { hash } from 'bcryptjs';
+import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
 
 if (!process.env.DATABASE_URL) {
@@ -13,23 +14,34 @@ const adapter = new PrismaPg(
 const prisma = new PrismaClient({ adapter });
 
 async function main() {
-  const organization = await prisma.organization.upsert({
-    where: { id: 'default-org' },
-    update: {},
-    create: {
-      id: 'default-org',
-      name: 'Default Organization',
-    },
+  let organization = await prisma.organization.findFirst({
+    where: { name: 'Default Organization' },
   });
+
+  if (!organization) {
+    organization = await prisma.organization.create({
+      data: {
+        name: 'Default Organization',
+      },
+    });
+  }
+
+  const adminPasswordHash = await hash('Admin@123', 10);
 
   const admin = await prisma.user.upsert({
     where: { email: 'admin@gmail.com' },
-    update: {},
+    update: {
+      name: 'Admin',
+      role: 'admin',
+      organizationId: organization.id,
+      passwordHash: adminPasswordHash,
+    },
     create: {
       email: 'admin@gmail.com',
       name: 'Admin',
       role: 'admin',
       organizationId: organization.id,
+      passwordHash: adminPasswordHash,
     },
   });
   console.log('Admin user created:', admin);

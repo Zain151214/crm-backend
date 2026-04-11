@@ -15,6 +15,7 @@ CREATE TABLE "User" (
     "id" TEXT NOT NULL,
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
+    "passwordHash" TEXT NOT NULL,
     "role" "Role" NOT NULL,
     "organizationId" TEXT NOT NULL,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -28,7 +29,7 @@ CREATE TABLE "Customer" (
     "name" TEXT NOT NULL,
     "email" TEXT NOT NULL,
     "phone" TEXT NOT NULL,
-    "organizationId" TEXT NOT NULL,
+    "organizationId" TEXT,
     "assignedToId" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
     "updatedAt" TIMESTAMP(3) NOT NULL,
@@ -63,7 +64,13 @@ CREATE TABLE "ActivityLog" (
 );
 
 -- CreateIndex
+CREATE UNIQUE INDEX "Organization_name_key" ON "Organization"("name");
+
+-- CreateIndex
 CREATE UNIQUE INDEX "User_email_key" ON "User"("email");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "User_organizationId_name_key" ON "User"("organizationId", "name");
 
 -- CreateIndex
 CREATE INDEX "Customer_organizationId_idx" ON "Customer"("organizationId");
@@ -72,16 +79,31 @@ CREATE INDEX "Customer_organizationId_idx" ON "Customer"("organizationId");
 CREATE INDEX "Customer_assignedToId_idx" ON "Customer"("assignedToId");
 
 -- CreateIndex
+CREATE INDEX "Customer_organizationId_deletedAt_idx" ON "Customer"("organizationId", "deletedAt");
+
+-- CreateIndex
+CREATE INDEX "Customer_organizationId_name_idx" ON "Customer"("organizationId", "name");
+
+-- CreateIndex
+CREATE INDEX "Customer_organizationId_email_idx" ON "Customer"("organizationId", "email");
+
+-- CreateIndex
+CREATE INDEX "Note_organizationId_customerId_createdAt_idx" ON "Note"("organizationId", "customerId", "createdAt");
+
+-- CreateIndex
 CREATE INDEX "ActivityLog_organizationId_idx" ON "ActivityLog"("organizationId");
 
 -- CreateIndex
 CREATE INDEX "ActivityLog_entityId_idx" ON "ActivityLog"("entityId");
 
+-- CreateIndex
+CREATE INDEX "ActivityLog_organizationId_timestamp_idx" ON "ActivityLog"("organizationId", "timestamp");
+
 -- AddForeignKey
 ALTER TABLE "User" ADD CONSTRAINT "User_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
-ALTER TABLE "Customer" ADD CONSTRAINT "Customer_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
+ALTER TABLE "Customer" ADD CONSTRAINT "Customer_organizationId_fkey" FOREIGN KEY ("organizationId") REFERENCES "Organization"("id") ON DELETE SET NULL ON UPDATE CASCADE;
 
 -- AddForeignKey
 ALTER TABLE "Customer" ADD CONSTRAINT "Customer_assignedToId_fkey" FOREIGN KEY ("assignedToId") REFERENCES "User"("id") ON DELETE SET NULL ON UPDATE CASCADE;
